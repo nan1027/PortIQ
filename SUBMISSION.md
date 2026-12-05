@@ -5,48 +5,47 @@
 **Institution:** VIT Bhopal University  
 **Registration Number:** 23BCE11405  
 **GitHub Repository:** https://github.com/nan1027/PortIQ  
-**Frozen Submission Commit SHA:** Record the final commit SHA separately at submission after this file is committed.
+**Frozen Target Commit SHA:** To be recorded from the final frozen submission commit.
 
 ## 1. Problem Definition
 
-PortIQ simulates autonomous portfolio management for 50 synthetic client accounts over 24 monthly periods. Each client has a risk profile, portfolio, and potentially prohibited assets. The system proposes allocations and prevents trades that violate allocation, exposure, or client-specific restrictions.
+PortIQ simulates autonomous portfolio management for 50 synthetic client accounts over 24 monthly periods. Each client has a risk profile and may have prohibited assets. The system must propose suitable allocations, enforce portfolio constraints, prevent prohibited trades, execute approved rebalances and maintain an auditable record.
 
 ## 2. Solution Approach with Use Case
 
-At each month, PortIQ estimates expected returns and covariance from prior observations, optimizes allocations for each distinct risk-profile and restriction combination, validates each client's proposal, executes approved rebalances, deducts transaction costs, and records account values. Synthetic clients and market returns make the evaluation reproducible without paid data or services.
+Each month, the system estimates expected returns and covariance from prior observations, optimizes allocations for each distinct risk-profile/restriction combination, validates each client's proposal, executes approved rebalances, deducts transaction costs and records account values. The Streamlit interface exposes portfolio-level results, individual accounts, compliance evidence, risk comparisons and downloadable outputs. Synthetic data and a fixed seed make the workload reproducible without paid data or services.
 
 ## 3. User Interface Design
 
-The current prototype is CLI-first. Running `python -m src.main` prints account counts, approvals and rejections, transaction costs, turnover, return and risk metrics, and runtime. A graphical dashboard is outside the current implementation scope.
+The Streamlit dashboard provides six sections: Overview, Performance, Client Explorer, Compliance & Audit, Benchmark & Risk, and Data Export. It displays aggregate KPIs, portfolio histories, risk-profile and restriction distributions, client holdings, audit trails, restricted-versus-unrestricted profile comparisons, restriction-audit results and downloadable CSV/JSON outputs. The interface is a research/demo view of a synthetic simulation, not a live trading terminal.
 
 ## 4. System Architecture & Technical Approach
 
-The system separates market-data, portfolio-analysis, allocation, compliance, execution, and reporting agents. Allocation uses a long-only mean-variance objective with profile-specific risk aversion, an equity cap, and a per-asset cap. Client-prohibited assets receive zero upper bounds inside the optimizer. Compliance independently validates the resulting weights before execution.
+The system separates market-data, portfolio-analysis, allocation, compliance, execution and reporting agents. Allocation uses a long-only mean-variance objective with risk-profile-specific risk aversion, equity exposure caps and per-asset caps. Prohibited assets receive zero upper bounds inside the optimizer. Compliance independently validates finite/nonnegative weights, full investment, known assets, prohibited exposures and concentration limits before execution.
 
-A monthly cache keyed by risk profile and prohibited-asset set avoids duplicate optimization work without sharing allocations across clients with different restrictions.
+A monthly cache keyed by risk profile and prohibited-asset set avoids duplicate optimizer solves without sharing allocations across different suitability configurations. Streamlit is a presentation layer over the simulation outputs.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-The implementation checks finite and nonnegative weights, full investment, known assets, prohibited exposures, equity exposure, and single-asset limits. Execution revalidates proposals and does not mutate holdings or charge fees for rejected trades. Tests cover malformed weights, NaN, negative values, prohibited assets, infeasible restrictions, rejected execution, and reproducibility. The simulation is sequential; this avoids shared-state races and is sufficient for the 50-account workload. Parallel execution is a future scaling option, not a current guarantee.
+The implementation checks finite and nonnegative weights, full investment, known assets, prohibited exposures, equity exposure and single-asset limits. Execution revalidates proposals and does not mutate holdings or charge fees for rejected trades. Tests cover malformed weights, NaN, negative values, prohibited assets, infeasible restrictions, rejected execution, reproducibility, cache separation and adversarial compliance cases. The simulation is sequential; this avoids shared-state races for the 50-account workload. Parallel execution is not claimed as a current capability.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-Measured locally on **Windows 11 Home Single Language**, **Intel Core i5-10200H CPU @ 2.40GHz**, and **Python 3.10.11**:
+Recorded locally on Windows 11, Intel Core i5-10200H CPU @ 2.40GHz, and Python 3.10.11:
 
-- Automated tests: **45 passed in 7.19 seconds** (`python -m pytest -q tests`).
-- Simulation workload: **50 clients × 24 months = 1,200 account-months**.
-- Simulation runtime: **2.2444 seconds** (`python -m src.main`).
-- Rebalances: **1,200 approved; 0 rejected** in the baseline simulation.
-- Ending total assets: **₹5,124,852.44**; average ending account value: **₹102,497.05**.
-- Total transaction costs: **₹26,778.19**; average one-way turnover: **22.3466%**.
-- Average account metrics: total return **2.50%**, CAGR **1.23%**, annualized volatility **6.76%**, Sharpe ratio **-0.1021**, maximum drawdown **8.75%**, and historical VaR (95%) **2.76%**.
+- Workload: 50 clients × 24 months = 1,200 account-month decisions.
+- Latest recorded test suite: 52 passed in 16.70 seconds.
+- Latest recorded simulation runtime: 2.6595 seconds.
+- Rebalances: 1,200 approved and 0 rejected in the baseline run.
+- Ending total assets: ₹5,152,373.06; average ending account value: ₹103,047.46.
+- Average account metrics: total return 3.05%, CAGR 1.51%, annualized volatility 6.76%, Sharpe ratio -0.0616, maximum drawdown 8.56%, and historical monthly VaR (95%) 2.74%.
 
-These are results from one deterministic synthetic simulation, not a forecast or evidence of future investment performance. The zero rejected rebalances figure describes the baseline run only; rejection behavior is exercised separately by adversarial tests.
+These figures describe one deterministic synthetic run, not a forecast. The baseline's zero rejected trades is not evidence that rejection paths are absent; adversarial cases are tested separately. The benchmark comparison is descriptive and not a causal estimate of restriction effects.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
-PortIQ prioritizes deterministic behavior, explainable constraints, and auditability over live-market sophistication. The model uses synthetic returns, simplified Gaussian asset shocks, a static transaction-cost rate, and no taxes, bid-ask spread, market impact, or liquidity constraints. Optimizer caching reduces repeated solves, but larger client populations, more assets, and richer constraints will require profiling and potentially parallel optimization. Audit records currently remain in memory.
+PortIQ prioritizes deterministic behavior, explainable constraints and auditability over live-market sophistication. It uses synthetic returns, simplified market assumptions, a static transaction-cost rate and in-memory audit records. At 10× scale (500 clients), the sequential simulation and repeated per-month optimization/audit work are likely bottlenecks. The next steps would be profiling, parallelizing independent client/profile optimization where safe, and moving audit history to durable storage. Taxes, bid-ask spread, market impact and liquidity constraints are not modeled.
 
 ## 8. AI Assistance Audit Log
 
-AI assistance was used to draft and review code, tests, and documentation. One generated patch initially changed the empty-allocation compliance message from `empty allocation` to `empty or invalid allocation`, causing an existing test to fail because it asserted the stable reason string. The failure was diagnosed from the test output and corrected by restoring the original `empty allocation` message while retaining a separate message for other invalid input types.
+ChatGPT (GPT-6) was used to assist with code, test and documentation drafting/review. An AI-generated compliance patch changed an established empty-allocation reason string, causing a test failure. The mismatch was diagnosed from the failing assertion and corrected by restoring the stable reason string while retaining separate handling for other invalid inputs. A later cache-test update initially omitted an existing second test; Git history was used to recover it, and both cache tests were restored and passed.
