@@ -2,6 +2,14 @@
 
 **Yubi Engineering Campus Challenge · Problem 5**
 
+## Live Demo
+
+🚀 **[Launch PortIQ Dashboard](https://portiq-yubi.streamlit.app/)**
+
+Explore the deployed autonomous portfolio management dashboard, including portfolio performance, client accounts, compliance monitoring, benchmarks, and data exports.
+
+**GitHub Repository:** https://github.com/nan1027/PortIQ
+
 PortIQ is a deterministic, multi-agent portfolio-management simulation that manages 50 synthetic client accounts over a 24-month horizon. It combines risk-profile-aware allocation, client-specific suitability restrictions, independent compliance checks, trade execution, transaction-cost accounting, audit trails and an interactive Streamlit dashboard.
 
 > **Research and demonstration system only.** PortIQ uses synthetic clients, assets and returns. It is not investment advice, does not connect to brokerage accounts, and does not execute live trades.
